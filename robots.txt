@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wlsdnn1212-eng.github.io/first-place-journal/sitemap.xml

@@ -20,12 +20,7 @@
   function renderStats(){
     const d = DATA;
     const weeks = d.categories[0].weeks;
-    $('#stats').innerHTML = [
-      [String(d.totalCategories), '측정한 자리(카테고리)'],
-      [d.totalChanges + '번', weeks + '개 에디션 동안 주인 교체'],
-      [d.steadyCount + '곳', '4주 내내 1위가 그대로'],
-      [Math.round(d.steadyCount / d.totalCategories * 100) + '%', '한 번도 안 바뀐 자리 비율']
-    ].map(x => `<div class="stat"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
+    $('#stats').innerHTML = `<b>${d.totalCategories}</b>개 자리 · <b>${weeks}</b>개 에디션(${mmdd(d.categories[0].firstWeek)}~${mmdd(d.edition)}) 동안 <b class="acc">${d.totalChanges}번</b> 주인 교체 · <b class="acc">${d.steadyCount}곳</b>(${Math.round(d.steadyCount / d.totalCategories * 100)}%)은 4주 내내 그대로`;
     $('#steadyCount').textContent = '(' + d.steadyCount + '곳)';
   }
 
@@ -39,8 +34,8 @@
     const diff = (r && t.s && t.s2) ? (t.s - t.s2) : null;
     const changedThisWeek = c.changes.length && c.changes[c.changes.length - 1].week === t.w;
     const reignLabel = (c.leader.streak >= c.weeks && !c.changes.length)
-      ? `♛ ${c.leader.streak}주 내내 1위 (${mmdd(c.firstWeek)}~)`
-      : `♛ ${c.leader.streak}주째 1위`;
+      ? `${c.leader.streak}주 내내 1위 (${mmdd(c.firstWeek)}~)`
+      : `${c.leader.streak}주째 1위`;
 
     const tl = c.timeline.map((x, i) => {
       const prev = i ? c.timeline[i-1] : null;
@@ -90,8 +85,12 @@
       <div class="tl-row" style="margin-top:18px"><h3>주인이 바뀐 순간</h3></div>
       ${chg}
       <div class="cardfoot">
-        <a href="${genrankURL(c.key)}" target="_blank" rel="noopener">GenRank.com에서 ‘${esc(c.name)}’ 전체 순위 보기 →</a>
-        <button class="btn" id="shareBtn">이 자리 공유하기</button>
+        <span><a href="${genrankURL(c.key)}" target="_blank" rel="noopener">GenRank.com에서 ‘${esc(c.name)}’ 전체 순위 보기 →</a>
+          · <a href="c/${encodeURIComponent(c.key)}/">이 자리만 따로 연 페이지</a></span>
+        <span>
+          <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('GenRank.com 새 에디션 — ' + c.name + ' 1위 다시 보기')}&dates=20270103T000000Z/20270103T003000Z&details=${encodeURIComponent(pageURL(c.key))}" target="_blank" rel="noopener">다음 에디션(1/3) 때 이 자리 다시 보기 → 캘린더</a>
+          <button class="btn" id="shareBtn" style="margin-left:10px">이 자리 공유하기</button>
+        </span>
       </div>
       <p class="score" style="margin:12px 0 0">출처: GenRank.com · 한국어 지수 · 최신 에디션 ${esc(t.w)} (방법론 v7.3) · 데이터 조회 2026-12-30</p>`;
 
@@ -176,7 +175,10 @@
   }
 
   async function boot(){
-    const res = await fetch('data/journal.json');
+    $('#card').innerHTML = '<p class="score" style="margin:0">GenRank.com 기록을 불러오는 중…</p>';
+    let res;
+    try { res = await fetch('data/journal.json'); } catch (e) { res = null; }
+    if (!res || !res.ok) { $('#card').innerHTML = '<p style="margin:0">기록을 불러오지 못했어요. 잠시 뒤 <a href="">다시 열기</a>를 눌러 주세요. (출처: GenRank.com)</p>'; return; }
     DATA = await res.json();
     CATS = DATA.categories;
     BYKEY = Object.fromEntries(CATS.map(c => [c.key, c]));

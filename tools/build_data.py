@@ -1,8 +1,10 @@
 import json, glob, collections, datetime
 
-cats_meta = {c['key']: c for c in json.load(open('categories.json'))['categories']}
+import pathlib
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+cats_meta = {c['key']: c for c in json.load(open(ROOT/'data'/'categories.json'))['categories']}
 records = {}
-for f in sorted(glob.glob('data/raw/h_*.json')):
+for f in sorted(glob.glob(str(ROOT/'data'/'raw'/'h_*.json'))):
     j = json.load(open(f))
     k = j['category']['key']
     weeks = [w for w in j['weeks'] if str(w['methodology_version']).startswith('7')]
@@ -89,7 +91,9 @@ data = {
     'steadyCount': sum(1 for x in out if not x['changes']),
     'categories': out,
 }
-json.dump(data, open('web/data/journal.json', 'w'), ensure_ascii=False)
+json.dump(data, open(ROOT/'data'/'journal.json', 'w'), ensure_ascii=False)
+import shutil
+os.makedirs(ROOT/'web'/'data', exist_ok=True) if False else None
 print('categories', len(out), 'changes', total_changes, 'avg reign', data['avgReignWeeks'], 'steady(no change)', data['steadyCount'])
 print('max weeks', max(x['weeks'] for x in out), 'edition', data['edition'])
 # sanity peek

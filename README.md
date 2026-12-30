@@ -42,11 +42,40 @@ GenRank.com은 6개 AI 서비스(ChatGPT, 네이버 AI 브리핑, 네이버 AI�
   그래서 재위 기간·교체는 v7.0~v7.3 네 에디션 안에서만 셌습니다.
 - 점수는 카테고리 안에서만 비교 가능한 값이라 절대값 대신 1위 대비 차이(%, 점수차)로 씁니다.
 
-## 파일
+## 파일 구조와 다시 만드는 법
 
-- `index.html`, `style.css`, `app.js` — 정적 사이트(의존성 없음)
-- `data/journal.json` — 집계 결과(281개 카테고리)
-- `tools/fetch_history.py`, `tools/build_data.py` — 재현 스크립트 (환경변수 `GENRANK_API_KEY` 필요)
+```
+index.html, style.css, app.js      정적 사이트(의존성 없음, GitHub Pages)
+og.png                             공유 그림(1200×630)
+c/{key}/index.html                 카테고리마다 따로 열리는 정적 페이지 281장 (검색·AI 검색용, sitemap.xml 포함)
+data/categories.json               GET /categories?language=ko 응답 (2026-12-30)
+data/raw/h_{key}.json              GET /categories/{key}/history?language=ko&weeks=26&top=10 응답 281개
+data/journal.json                  build_data.py가 만든 집계(사이트와 정적 페이지가 읽음)
+tools/fetch_history.py             API 수집 (GENRANK_API_KEY 환경변수만 사용)
+tools/build_data.py                재위·교체·점수차 계산 → data/journal.json
+tools/build_pages.py               c/{key}/index.html 281장 + sitemap.xml + robots.txt
+tools/weekly-update.yml.example   GitHub Actions 주간 갱신 워크플로 템플릿 (저장소 연결 권한 제약으로 .github에 두지 않음)
+```
+
+다시 만들기:
+
+```bash
+export GENRANK_API_KEY=grk_...      # https://www.genrank.com/api-key 발급 키. 저장소·화면에 넣지 않습니다.
+python tools/fetch_history.py       # 처음: categories.json + 281개 history 수집 (분당 30건 한도라 약 10분)
+python tools/fetch_history.py --update   # 다음 주: 같은 파일을 새 에디션으로 덮어씀
+python tools/build_data.py && python tools/build_pages.py
+```
+
+자동 갱신: `tools/weekly-update.yml.example`을 저장소의 `.github/workflows/weekly-update.yml`로 옮기고
+Settings → Secrets → Actions에 `GENRANK_API_KEY`를 넣으면, 일요일 밤 22:00 UTC(월 07:00 KST)마다 같은 세 스크립트를 돌려
+바뀐 기록을 커밋합니다. (제출 토큰에 workflows 권한이 없어 워크플로 파일만 템플릿으로 두었습니다.)
+
+## 화면의 다음 행동
+
+- 카드의 **"다음 에디션(1/3) 때 이 자리 다시 보기 → 캘린더"**: Google 캘린더에 그 카테고리 링크를 담은 1월 3일 09:00 KST 일정을 만듭니다.
+- **"이 자리 공유하기"**: 링크와 한 줄 소개("커피 자리의 주인은 스타벅스, 4주째 1위. 도전자 모모스커피와 0.1점 차.")를 공유합니다.
+- 카드마다 **GenRank.com 원문 카테고리 페이지**와 **카테고리별 정적 페이지**(`/c/{key}/`)로 이어집니다.
+- 데이터 로딩 중·실패 시 안내 문구를 보여 주고, 검색 결과가 없으면 그 자리 이름이 없다고 알려 줍니다.
 
 ## 출처
 
