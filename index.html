@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1위의 자리 — AI가 뽑은 1위는 얼마나 오래 그 자리에 있나</title>
+<meta name="description" content="GenRank.com 주간 지수 기록으로 보는 '1위의 수명'. 281개 카테고리의 1위가 언제 바뀌고, 누가 몇 주째 버티는지 한눈에.">
+<meta property="og:title" content="1위의 자리 — AI가 뽑은 1위는 얼마나 오래 그 자리에 있나">
+<meta property="og:description" content="GenRank.com 주간 지수 4개 에디션 기록. 281개 자리에서 128번 주인이 바뀌었고, 194곳은 한 번도 안 바뀌었다.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">♛</div>
+      <div>1위의 자리<small>GenRank.com 주간 1위 수성일지</small></div>
+    </div>
+    <a class="src" href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">원본 지수 GenRank.com ↗</a>
+  </header>
+
+  <section class="hero">
+    <div class="kicker">AI가 추천하는 브랜드 순위 · GenRank.com</div>
+    <h1>AI가 뽑은 1위는,<br>얼마나 오래 <em>그 자리</em>에 있나.</h1>
+    <p class="lede">GenRank.com이 매주 7,051개 질문을 6개 AI 서비스에 묻고 매긴 순위. 그 순위표의 맨 윗줄만 모아, 지난 4개 에디션 동안 281개 자리의 주인이 몇 번, 어떻게 바뀌었는지 적었다.</p>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <div class="searchbox">
+    <input id="q" type="search" autocomplete="off" placeholder="어느 자리가 궁금해? — 커피, 빵, 신용카드, 헬스장, 드라마…" aria-label="카테고리 검색">
+    <div class="sugg" id="sugg" role="listbox"></div>
+  </div>
+  <div class="chips" id="quick"></div>
+
+  <section id="card" class="card" aria-live="polite"></section>
+
+  <section class="block">
+    <h2>이번 주(12/27) 새로 주인이 된 자리 <span id="newCount"></span></h2>
+    <p class="desc">2026-12-27 에디션에서 1위가 바뀐 자리. 어제까지의 1위가 오늘은 아니다.</p>
+    <div class="grid" id="newGrid"></div>
+  </section>
+
+  <section class="block">
+    <h2>주인이 가장 자주 바뀐 자리</h2>
+    <p class="desc">4개 에디션 동안 1위가 세 번 갈린, 변덕스러운 자리들.</p>
+    <div class="grid" id="hotGrid"></div>
+  </section>
+
+  <section class="block">
+    <h2>역전 임박 — 1위와 2위가 3% 안쪽</h2>
+    <p class="desc">점수 차가 작아 다음 주에 주인이 바뀌어도 이상하지 않은 자리.</p>
+    <div class="grid" id="closeGrid"></div>
+  </section>
+
+  <section class="block">
+    <h2>4주 내내 같은 주인이 지킨 자리 <span id="steadyCount"></span></h2>
+    <p class="desc">방법론 v7로 측정한 2026-12-06 ~ 12-27 네 번의 에디션에서 1위가 한 번도 바뀌지 않은 자리.</p>
+    <div class="cloud" id="steadyCloud"></div>
+  </section>
+
+  <section class="block">
+    <h2>이 자리는 이렇게 셉니다</h2>
+    <div class="note">
+      <ul>
+        <li><b>자리</b> = GenRank.com 한국어 지수의 카테고리 281곳(질문이 2개 이상이고, 방법론 v7 기록이 2개 에디션 이상 있는 곳).</li>
+        <li><b>주인</b> = 그 카테고리 에디션 순위의 1위. <b>교체</b>는 직전 에디션의 1위와 이번 에디션의 1위가 다를 때 셌다.</li>
+        <li><b>기간</b> = 방법론 v7 에디션 4개(2026-12-06, 12-13, 12-20, 12-27). GenRank.com은 방법론의 큰 판이 바뀌면 에디션을 이어 비교하지 않기 때문에(v4 → v7, 12-06) 그 앞의 기록은 재위 기간에 넣지 않았다.</li>
+        <li><b>데이터</b> = GenRank.com 공개 API v2 (<code>/categories</code>, <code>/categories/{key}/history</code>, <code>language=ko</code>, 2026-12-30 조회). 점수는 카테고리 안에서만 비교할 수 있는 값이다.</li>
+        <li><b>출처</b> = GenRank.com. 카드마다 그 데이터가 나온 GenRank.com 페이지로 이어지는 링크가 있다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>1위의 자리 — GenRank.com 데이터를 읽어 만든 주간 관측 노트 · 출처: GenRank.com</span>
+    <span>만든 사람 OK AI Lab · 데이터 조회 2026-12-30</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
