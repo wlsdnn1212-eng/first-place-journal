@@ -31,6 +31,8 @@ GenRank.com은 6개 AI 서비스(ChatGPT, 네이버 AI 브리핑, 네이버 AI�
 
 모든 데이터는 GenRank.com 공개 API v2에서 API 키(Bearer)로 받았습니다. 브라우저에는 키를 넣지 않았습니다.
 
+**API 호출 코드는 저장소 최상단 `genrank_api.py`**에 있습니다 (`genrank_get('/categories')`, `genrank_get('/categories/{key}/history')` → `data/raw/h_{key}.json`). 이어서 `build_data.py`가 `data/journal.json`을, `build_pages.py`가 281개 정적 페이지를 만듭니다. (`tools/`에도 같은 스크립트가 있습니다.)
+
 | 호출 | 용도 |
 |---|---|
 | `GET /api/v2/categories?language=ko` | 카테고리 트리·이름·질문/브랜드 수 |
@@ -51,9 +53,10 @@ c/{key}/index.html                 카테고리마다 따로 열리는 정적 �
 data/categories.json               GET /categories?language=ko 응답 (2026-12-30)
 data/raw/h_{key}.json              GET /categories/{key}/history?language=ko&weeks=26&top=10 응답 281개
 data/journal.json                  build_data.py가 만든 집계(사이트와 정적 페이지가 읽음)
-tools/fetch_history.py             API 수집 (GENRANK_API_KEY 환경변수만 사용)
-tools/build_data.py                재위·교체·점수차 계산 → data/journal.json
-tools/build_pages.py               c/{key}/index.html 281장 + sitemap.xml + robots.txt
+genrank_api.py                     [최상단] GenRank.com API v2 호출: /categories, /categories/{key}/history → data/
+build_data.py                      재위·교체·점수차 계산 → data/journal.json
+build_pages.py                     c/{key}/index.html 281장 + sitemap.xml + robots.txt
+tools/                             위 세 스크립트의 사본 (같은 내용)
 tools/weekly-update.yml.example   GitHub Actions 주간 갱신 워크플로 템플릿 (저장소 연결 권한 제약으로 .github에 두지 않음)
 ```
 
