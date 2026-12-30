@@ -83,7 +83,8 @@
             ${pct < 3 ? '<span class="badge gap">역전 임박</span>' : ''}</div>
         </div>` : ''}
       </div>
-      ${r ? `<div class="gapbar" title="1위와 2위의 점수 비율"><i style="width:${w1}%"></i><i style="width:${w2}%"></i></div>` : ''}
+      ${r ? `<div class="gapbar" title="1위와 2위의 점수 비율"><i style="width:${w1}%"></i><i style="width:${w2}%"></i></div>
+      <p class="score" style="margin:4px 0 0">위 막대 = 1위 점수(검정)와 2위 점수(빨강)의 비율 — 2위는 1위의 ${(t.s2 / t.s * 100).toFixed(1)}%</p>` : ''}
       <div class="tl-row"><h3>4개 에디션, 이 자리의 주인</h3><span class="score">에디션 기준일(일요일 시작 주)</span></div>
       <div class="timeline">${tl}</div>
       <div class="tl-row" style="margin-top:18px"><h3>주인이 바뀐 순간</h3></div>
