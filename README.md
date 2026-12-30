@@ -3,6 +3,7 @@
 **GenRank.com 개발·영상 공모전 2027 · 개발 트랙 출품작** (참가 번호 1093 · 공개 이름 OK AI Lab)
 
 배포 주소: **https://wlsdnn1212-eng.github.io/first-place-journal/**
+시연 영상(34초): **https://wlsdnn1212-eng.github.io/first-place-journal/demo/first-place-demo.mp4**
 
 ## 무엇을 만들었나
 
