@@ -107,6 +107,36 @@
     return out + '</svg>';
   }
 
+  // 두 브랜드 4주 점수 추이를 같은 눈금에 겹쳐 그린다 (먹색 = A, 빨강 = B)
+  function dualSpark(a, b, opts) {
+    opts = opts || {};
+    const w = opts.w || 220, h = opts.h || 36, padX = 6, padY = 5;
+    const aa = Array.isArray(a) ? a : [], bb = Array.isArray(b) ? b : [];
+    const all = aa.concat(bb).filter(v => typeof v === 'number');
+    if (all.length < 2) return '<span class="spark-na">4주 추이 없음</span>';
+    let min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    if (max === min) { max = min + 1; min = min - 1; }
+    const n = Math.max(aa.length, bb.length);
+    const x = i => padX + i * (w - 2 * padX) / (n - 1);
+    const y = v => h - padY - ((v - min) / (max - min)) * (h - 2 * padY);
+    function line(vals, cls) {
+      const segs = []; let cur = [];
+      vals.forEach((v, i) => { if (typeof v === 'number') cur.push(x(i).toFixed(1) + ',' + y(v).toFixed(1)); else if (cur.length) { segs.push(cur); cur = []; } });
+      if (cur.length) segs.push(cur);
+      let out = '';
+      segs.forEach(seg => { if (seg.length > 1) out += '<polyline class="' + cls + '" points="' + seg.join(' ') + '"/>'; });
+      return out;
+    }
+    let out = '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">';
+    out += line(aa, '') + line(bb, 'b');
+    [aa, bb].forEach((vals, k) => {
+      for (let i = vals.length - 1; i >= 0; i--) {
+        if (typeof vals[i] === 'number') { out += '<circle class="' + (k ? '' : 'dot-a') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(vals[i]).toFixed(1) + '" r="2.6"/>'; break; }
+      }
+    });
+    return out + '</svg>';
+  }
+
   // ── 발행 정보 막대 ──
   function renderIssuebar() {
     const m = state.meta, j = state.journal, d = state.dispatch;
@@ -120,7 +150,7 @@
     } else {
       parts.push('<span class="dot"></span><span>생성 시각 정보 없음</span>');
     }
-    parts.push('<a href="feed.xml">RSS 피드</a><a href="edition-checkin.ics">매주 일요일 체크인 .ics</a><a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">출처 GenRank.com</a>');
+    parts.push('<a href="feed.xml">RSS 피드</a><a href="edition-checkin.ics">매주 일요일 체크인 .ics</a>');
     $('#issuebar').innerHTML = parts.join(' ');
   }
 
@@ -539,9 +569,11 @@
       '<svg class="tug" viewBox="0 0 600 44" role="img" aria-label="' + esc(nameA + ' ' + fmt(scoreA) + '점, ' + nameB + ' ' + fmt(scoreB) + '점 차이 확대 막대') + '">' +
       '<rect class="track" x="0" y="2" width="600" height="16" rx="8"/><rect class="bar-a" x="0" y="2" width="' + wa.toFixed(1) + '" height="16" rx="8"/>' +
       '<rect class="track" x="0" y="26" width="600" height="16" rx="8"/><rect class="bar-b" x="0" y="26" width="' + wb.toFixed(1) + '" height="16" rx="8"/>' +
+      '<text class="tugval" x="8" y="14">' + esc(nameA + ' ' + fmt(scoreA)) + '</text>' +
+      '<text class="tugval" x="8" y="38">' + esc(nameB + ' ' + fmt(scoreB)) + '</text>' +
       '</svg>' +
       '<p class="dgap"><b>' + esc(lead === 'a' ? nameA : nameB) + '</b>가 <b>' + fmt1(diff) + '점(' + fmt1(pct) + '%)</b> 앞선다. ' + prevLine + '</p>' +
-      '<div class="dmeta"><span>4주 점수 추이 ' + esc(nameA) + ' ' + spark(ra.spark, { cls: '' }) + ' ' + esc(nameB) + ' ' + spark(rb.spark, { cls: 'b' }) + '</span>' +
+      '<div class="dmeta"><span>4주 점수 추이 ' + dualSpark(ra.spark, rb.spark) + ' <span class="wparent">먹색 = ' + esc(nameA) + ' · 빨강 = ' + esc(nameB) + '</span></span>' +
       '<span>4주 순위 ' + esc(nameA) + ' ' + ranksText(ra) + ' · ' + esc(nameB) + ' ' + ranksText(rb) + '</span></div>' +
       '<p class="legend">막대는 두 브랜드의 점수 범위에 맞춰 확대한 것입니다(왼쪽 시작 = ' + fmt1(lo) + '점). 위 = ' + esc(nameA) + ', 아래 = ' + esc(nameB) + '.</p>' +
       tabs +
@@ -549,7 +581,7 @@
       '<button class="btn ghost small" type="button" data-pinboth="' + esc(nameA + '|' + nameB) + '">둘 다 레이더에 핀</button>' +
       '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com에서 ‘' + esc(ra.category) + '’ 전체 순위 ↗</a>' +
       '<a href="c/' + encodeURIComponent(ra.categoryKey) + '/">이 자리 페이지</a></div>' +
-      '<p class="legend">공유 링크: ' + esc(url) + '</p></div>';
+      '<p class="legend">공유 링크: ' + esc(location.origin + location.pathname + '?watch=' + nameA + ',' + nameB + '&duel=1') + '</p></div>';
   }
 
   function openDuel(a, b) {

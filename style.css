@@ -157,6 +157,8 @@ button{font-family:inherit}
 .tug .bar-b{fill:var(--accent)}
 .tug .midline{stroke:var(--paper);stroke-width:2;stroke-dasharray:3 3}
 .tug text{font-family:var(--sans);font-size:11px;fill:var(--muted)}
+.tug .tugval{fill:var(--paper);font-size:11.5px;font-weight:700}
+.dmeta .spark{vertical-align:middle}
 .dgap{font-size:15px;margin:10px 0 0;line-height:1.6}
 .dgap b{font-weight:800}
 .dmeta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
