@@ -93,10 +93,20 @@ v3(`64aee75`)는 6명 AI 심사위원 평균 **42.0/80 · 예선 통과**였고,
 - **증거**: 저장소의 Actions 탭 → `weekly-update` 실행 기록. 워크플로 배지가 README 맨 위에 있으며, 배포 사이트 상단 막대의 `생성 … · 빌드 커밋 …`은 워크플로가 다시 빌드해 커밋한 `data/meta.json` 값을 그대로 읽은 것입니다.
 - **정직한 한계**: `GENRANK_API_KEY`는 저장소 소유자가 GitHub Secrets에 등록해야 하는 값이라 지금 이 저장소에는 secret이 없습니다. 그래서 현재 실행은 API 수신 단계를 건너뛰고 **커밋된 원응답으로 빌드·검증·커밋까지** 수행합니다. secret을 등록하면 같은 워크플로가 그대로 새 에디션 수신까지 합니다 (별도 코드 수정 불필요).
 
-### 실행 기록
+### 실행 기록 (실제 GitHub Actions 실행, 2026-12-31)
 
-- 1차 실행: `weekly-update` — **success** · 실행 URL: https://github.com/wlsdnn1212-eng/first-place-journal/actions/workflows/weekly-update.yml
-- (아래 「실행 로그」 절에 회차·시각·커밋 해시를 추가로 적습니다.)
+`weekly-update` 워크플로는 v4를 올리면서 실제로 4번 돌았고 **4번 모두 success**였습니다. 매 실행이 커밋한 `data/meta.json`이 배포 사이트 상단 막대에 그대로 보입니다.
+
+| 회차 | 트리거 | 시작(UTC) | 결과 | 실행 링크 | 이 실행이 커밋한 것 |
+|---|---|---|---|---|---|
+| 1 | push `95d22e2` (워크플로 파일 추가) | 05:36:28 | ✅ success (18s) | https://github.com/wlsdnn1212-eng/first-place-journal/actions/runs/52909713274 | `41343a0` `chore(auto): 주간 빌드 2026-12-31T05:36Z [skip ci]` |
+| 2 | push `3e6d388` (app.js 수정) | 05:38:11 | ✅ success (16s) | https://github.com/wlsdnn1212-eng/first-place-journal/actions/runs/52909919219 | `0d7a9d8` `chore(auto): 주간 빌드 2026-12-31T05:38Z [skip ci]` |
+| 3 | push `d1beabe` (KST·캐시 수정) | 05:40:24 | ✅ success (13s) | https://github.com/wlsdnn1212-eng/first-place-journal/actions/runs/52910176006 | `b9f4c4d` `chore(auto): 주간 빌드 2026-12-31T05:40Z [skip ci]` |
+| 4 | push `a352252` (맞대결 카드 다듬기) | 05:44:18 | ✅ success (15s) | https://github.com/wlsdnn1212-eng/first-place-journal/actions/runs/52910640249 | `32fe57d` `chore(auto): 주간 빌드 2026-12-31T05:44Z [skip ci]` |
+
+- 각 실행 로그에서 확인되는 것: ① `GENRANK_API_KEY secret is not configured. Skipping the live GenRank.com fetch and rebuilding from the committed data/raw API responses (no placeholder data).` notice ② `python build_data.py` → `python build_pages.py` ③ `verify.py` → **ALL CHECKS PASSED** ④ `first-place-bot` 이름으로 `data/meta.json`·`data/journal.json`·281장 페이지·`sitemap.xml` 커밋·푸시 ⑤ 이어서 `pages-build-deployment`가 success로 배포.
+- 배포된 사이트의 `data/meta.json`: `generatedAtKst: 2026-12-31 14:44 KST`, `buildCommit: a352252`, `edition: 2026-12-27`. (워크플로가 다시 빌드해 커밋한 값입니다.)
+- 워크플로 페이지: https://github.com/wlsdnn1212-eng/first-place-journal/actions/workflows/weekly-update.yml
 
 ## 디자인 메모
 
