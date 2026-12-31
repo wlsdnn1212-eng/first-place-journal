@@ -748,7 +748,7 @@
   // ───────────────────────── 부트 ─────────────────────────
   function validate(journal, brands, dispatch) {
     if (!journal || !Array.isArray(journal.categories) || !journal.categories.length) throw new AppError('empty', 'journal.json');
-    if (brands && brands.brands && typeof brands.brands === 'object') { /* ok */ } else if (brands !== null) throw new AppError('empty', 'brands.json');
+    if (brands !== null && (typeof brands !== 'object' || !Object.keys(brands).length)) throw new AppError('empty', 'brands.json');
   }
 
   let booting = false;
@@ -769,6 +769,9 @@
         if (r.status === 'fulfilled') state[k] = r.value;
         else { state[k] = null; state.loadErrors[k] = r.reason; }
       });
+      // brands.json은 문서 전체({edition, brands:{이름: {...}}}) — 앱에서는 이름→기록 맵만 쓴다.
+      state.brands = (state.brands && state.brands.brands && typeof state.brands.brands === 'object') ? state.brands.brands : null;
+      if (!state.brands && !state.loadErrors.brands) state.loadErrors.brands = new AppError('empty', 'brands.json');
 
       if (!state.journal || !Array.isArray(state.journal.categories) || !state.journal.categories.length) {
         const err = state.loadErrors.journal || new AppError('empty', 'journal.json');
@@ -781,7 +784,7 @@
 
       state.catByKey = {};
       state.journal.categories.forEach(c => { state.catByKey[c.key] = c; });
-      state.brandNames = state.brands ? Object.keys(state.brands.brands).sort((a, b) => a.localeCompare(b, 'ko')) : [];
+      state.brandNames = state.brands ? Object.keys(state.brands).sort((a, b) => a.localeCompare(b, 'ko')) : [];
 
       // 저장된 핀 · 지난 방문
       const savedWatch = store.get(K_WATCH, []);
