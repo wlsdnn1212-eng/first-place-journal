@@ -134,8 +134,8 @@
 
   // ───────────────────────── 지난 방문 이후 ─────────────────────────
   function kstNow() {
-    const now = new Date();
-    return new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+    // 브라우저 시간대와 관계없이 KST(UTC+9) 벽시계를 getUTC* 로 읽기 위한 Date
+    return new Date(Date.now() + 540 * 60000);
   }
   function dday(dateStr) {
     const k = kstNow();

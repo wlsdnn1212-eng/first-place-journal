@@ -7,8 +7,8 @@
   "2026-12-27"
  ],
  "editionCount": 4,
- "generatedAt": "2026-12-31T14:38:22+09:00",
- "generatedAtKst": "2026-12-31 14:38 KST",
+ "generatedAt": "2026-12-31T14:40:16+09:00",
+ "generatedAtKst": "2026-12-31 14:40 KST",
  "source": "GenRank.com 공개 API v2",
  "categories": 281,
  "changesTotal": 128,
@@ -16,7 +16,7 @@
  "steadyCount": 194,
  "avgReignWeeks": 2.75,
  "nextEdition": "2027-01-03",
- "buildCommit": "3e6d388",
+ "buildCommit": "0d7a9d8",
  "site": "https://wlsdnn1212-eng.github.io/first-place-journal/",
  "feed": "https://wlsdnn1212-eng.github.io/first-place-journal/feed.xml",
  "ics": "https://wlsdnn1212-eng.github.io/first-place-journal/edition-checkin.ics"

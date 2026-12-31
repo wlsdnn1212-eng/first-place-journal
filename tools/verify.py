@@ -105,7 +105,7 @@ def main():
     print('== 6. 색인 페이지 메타 ==')
     idx = read('index.html')
     for needle, label in [('rel="canonical"', 'canonical'), ('og:image', 'og:image'), ('application/rss+xml', 'RSS 대체 링크'),
-                          ('application/ld+json', '구조화 데이터'), ('app.js?v=4', 'app.js 로드'), ('style.css?v=4', 'style.css 로드')]:
+                          ('application/ld+json', '구조화 데이터'), ('app.js?v=5', 'app.js 로드'), ('style.css?v=5', 'style.css 로드')]:
         check(needle in idx, 'index.html ' + label)
     js = read('app.js')
     for needle, label in [('response.ok', 'app.js response.ok 검사'), ('try', 'app.js try/catch'), ('catch', 'app.js catch'),

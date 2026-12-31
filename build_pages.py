@@ -104,7 +104,7 @@ def page(c, meta):
 <meta property="og:image" content="{SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="1위의 자리 — 이번 주 자리 교체 통신" href="{SITE}/feed.xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../../style.css?v=4">
+<link rel="stylesheet" href="../../style.css?v=5">
 </head><body class="subpage"><div class="wrap">
 <header class="masthead">
   <a class="brand" href="../../"><span class="mark">1위</span><span class="bt">1위의 자리<small>GenRank.com 주간 1위 레이더</small></span></a>
