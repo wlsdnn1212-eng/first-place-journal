@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//OK AI Lab//1위의 자리//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:1위의 자리 — GenRank 주간 에디션 체크인
+BEGIN:VEVENT
+UID:first-place-journal-weekly@wlsdnn1212-eng.github.io
+DTSTAMP:20261231T053412Z
+DTSTART:20270103T000000Z
+DTEND:20270103T003000Z
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:GenRank.com 새 에디션 — 내 브랜드 레이더 확인
+DESCRIPTION:GenRank.com에 새 주간 에디션이 올라왔습니다. 1위의 자리에서 핀해 둔 브랜드의 순위와 점수 차를 확인하세요. https://wlsdnn1212-eng.github.io/first-place-journal/
+URL:https://wlsdnn1212-eng.github.io/first-place-journal/
+BEGIN:VALARM
+TRIGGER:-PT0M
+ACTION:DISPLAY
+DESCRIPTION:1위의 자리 — 새 에디션 확인
+END:VALARM
+END:VEVENT
+END:VCALENDAR
