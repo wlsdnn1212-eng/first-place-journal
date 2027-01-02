@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GenRank.com 원응답(data/raw/h_{key}.json)을 읽어 v4 데이터를 만든다.
+"""GenRank.com 원응답(data/raw/h_{key}.json)을 읽어 v5 데이터를 만든다.
 
 입력  data/categories.json  (GET /categories?language=ko 응답)
       data/raw/h_{key}.json (GET /categories/{key}/history?language=ko&weeks=26&top=10 응답 281개)
@@ -180,6 +180,7 @@ def main():
             ps = by_eid[eid]['score'].get(prev) if prev else None
             rec = {
                 'categoryKey': k, 'category': r['name'], 'parent': pname,
+                'brandSlug': r['ents'].get(eid, {}).get('slug'),
                 'rank': rank, 'score': score,
                 'prevRank': pr, 'prevScore': ps,
                 'deltaRank': (pr - rank) if pr else None,
@@ -225,7 +226,9 @@ def main():
     brands = {}
     for name, recs in brand_cats.items():
         recs.sort(key=lambda r: (0 if r['rank'] == 1 else 1, r['rank'], -r['score']))
-        brands[name] = {'name': name, 'firsts': sum(1 for r in recs if r['rank'] == 1),
+        # 브랜드의 GenRank.com 엔티티 페이지(/ko-kr/e/{slug}) 링크에 쓰는 slug. 원응답 entities에서 그대로 옮긴다.
+        slug = next((x.get('brandSlug') for x in recs if x.get('brandSlug')), None)
+        brands[name] = {'name': name, 'slug': slug, 'firsts': sum(1 for r in recs if r['rank'] == 1),
                         'count': len(recs), 'cats': recs}
     brands_doc = {'edition': edition, 'editions': all_weeks, 'source': 'GenRank.com',
                   'note': '이번 주 에디션에서 각 자리 상위 10위 안에 든 브랜드만 색인합니다.',
@@ -392,9 +395,16 @@ def build_dispatch(journal):
     new_list = [{'key': c['key'], 'name': c['name'], 'parent': c.get('parent', ''),
                  'from': c['changes'][-1]['from'], 'to': c['changes'][-1]['to']} for c in new_this_week]
     new_list.sort(key=lambda x: x['name'])
+    # 첫 화면(핀하기 전)에 먼저 보여 줄 이번 주 대표 브랜드 — 각 꼭지의 주인공(1위) 브랜드
+    preview = []
+    for s in stories:
+        names = s.get('duel') or []
+        if names and names[0] and names[0] not in preview:
+            preview.append(names[0])
     return {
         'edition': ed,
         'stories': stories,
+        'previewBrands': preview[:4],
         'newThisWeek': new_list,
         'newCount': len(new_list),
     }

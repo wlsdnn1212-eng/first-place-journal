@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# 아래는 .github/workflows/weekly-update.yml 의 사본이다 (파일 목록에서 일정 코드를 바로 보이게 함).
+# GitHub Actions는 .github/workflows/weekly-update.yml 를 읽는다. 내용은 둘이 같다.
+# ─────────────────────────────────────────────────────────────────────────────
+name: weekly-update
+
+# GenRank.com은 일요일 00:00 KST에 새 주간 에디션을 엽니다.
+# 매주 일요일 22:00 UTC = 월요일 07:00 KST에 새 에디션을 받아 다시 빌드합니다.
+on:
+  schedule:
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'style.css'
+      - 'build_data.py'
+      - 'build_pages.py'
+      - 'verify.py'
+      - 'genrank_api.py'
+      - 'data/**'
+      - '.github/workflows/weekly-update.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: GenRank.com API에서 새 에디션 받기 (GENRANK_API_KEY가 설정된 경우에만)
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          if [ -n "$GENRANK_API_KEY" ]; then
+            echo "GENRANK_API_KEY secret is set — fetching the latest GenRank.com edition."
+            python genrank_api.py --update
+          else
+            echo "::notice title=API fetch skipped::GENRANK_API_KEY secret is not configured. Skipping the live GenRank.com fetch and rebuilding from the committed data/raw API responses (no placeholder data)."
+          fi
+
+      - name: 데이터·정적 페이지 다시 빌드
+        run: |
+          python build_data.py
+          python build_pages.py
+
+      - name: 사이트 건강검진 (verify.py)
+        run: python verify.py
+
+      - name: 바뀐 내용이 있으면 커밋·푸시
+        run: |
+          git config user.name "first-place-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋을 건너뜁니다."
+          else
+            git commit -m "chore(auto): 주간 빌드 $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+            git push
+          fi
+
+      - name: 실행 요약
+        if: always()
+        run: |
+          {
+            echo "### 1위의 자리 주간 빌드"
+            echo "- 에디션: $(python -c "import json;print(json.load(open('data/meta.json'))['edition'])" 2>/dev/null || echo '?')"
+            echo "- 생성 시각: $(python -c "import json;print(json.load(open('data/meta.json'))['generatedAtKst'])" 2>/dev/null || echo '?')"
+            echo "- 자리 수: $(python -c "import json;print(json.load(open('data/meta.json'))['categories'])" 2>/dev/null || echo '?')"
+            echo "- 변동: $(git show --stat --oneline HEAD | head -20)"
+          } >> "$GITHUB_STEP_SUMMARY"

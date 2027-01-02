@@ -82,8 +82,8 @@ def page(c, meta):
     challenger = ''
     if r:
         gap_badge = ' <span class="badge gap">역전 임박</span>' if pct < 3 else ''
-        challenger = (f'<div class="challenger"><div class="o-label">문을 두드리는 쪽 · 2위</div>'
-                      f'<div class="who">{e(r["name"])}</div><div class="sub">{r["streak"]}주 연속 2위 · 점수 {e(str(t["s2"]))}</div>'
+        challenger = (f'<div class="challenger"><div class="o-label">문을 두드리는 쪽 · 2위 · GenRank.com 브랜드 페이지</div>'
+                      f'<div class="who">{(f"<a href=\"https://www.genrank.com/ko-kr/e/{e(r["slug"])}\" target=\"_blank\" rel=\"noopener\">{e(r["name"])}</a>" if r.get("slug") else e(r["name"]))}</div><div class="sub">{r["streak"]}주 연속 2위 · 점수 {e(str(t["s2"]))}</div>'
                       f'<div class="sub">1위와 차이 <b>{diff:.1f}점 ({pct:.1f}%)</b>{gap_badge}</div></div>')
     desc = f'{c["name"]} 자리의 AI 추천 1위는 {c["leader"]["name"]}, {c["leader"]["streak"]}주째.'
     if r:
@@ -92,8 +92,13 @@ def page(c, meta):
     title = f'{c["name"]} 1위는 {c["leader"]["name"]} ({c["leader"]["streak"]}주째) — 1위의 자리'
     url = f'{SITE}/c/{c["key"]}/'
     leader = c['leader']['name']
+    leader_slug = c['leader'].get('slug')
+    runner_slug = r.get('slug') if r else None
     duel = [leader] + ([r['name']] if r else [])
     duel_q = '|'.join(duel)
+    leader_link = (f'<a href="https://www.genrank.com/ko-kr/e/{e(leader_slug)}" target="_blank" rel="noopener">{e(leader)}</a>'
+                   if leader_slug else e(leader))
+    runner_link = '' if not r else (f'<a href="https://www.genrank.com/ko-kr/e/{e(runner_slug)}" target="_blank" rel="noopener">{e(r["name"])}</a>' if runner_slug else e(r['name']))
     return f'''<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
@@ -104,7 +109,7 @@ def page(c, meta):
 <meta property="og:image" content="{SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="1위의 자리 — 이번 주 자리 교체 통신" href="{SITE}/feed.xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../../style.css?v=6">
+<link rel="stylesheet" href="../../style.css?v=7">
 </head><body class="subpage"><div class="wrap">
 <header class="masthead">
   <a class="brand" href="../../"><span class="mark">1위</span><span class="bt">1위의 자리<small>GenRank.com 주간 1위 레이더</small></span></a>
@@ -112,8 +117,8 @@ def page(c, meta):
 </header>
 <article class="card catcard">
 <p class="crumb">{f'<span>{e(c["parent"])}</span><span class="sep">›</span>' if c.get('parent') else ''}<b>{e(c["name"])}</b><span class="q">질문 {c["questions"]} · 브랜드 {c["brands"]}</span></p>
-<div class="o-label">이 자리의 주인</div>
-<h1 class="o-name">{e(leader)}</h1>
+<div class="o-label">이 자리의 주인 · GenRank.com 브랜드 페이지로 이동</div>
+<h1 class="o-name">{leader_link}</h1>
 <div class="o-meta"><span class="badge reign">{e(reign)}</span>{'<span class="badge new">이번 주 새 주인</span>' if chg_last else ''}
 <span class="score">GenRank 점수 {e(str(t["s"]))}</span></div>
 {challenger}
@@ -127,6 +132,9 @@ def page(c, meta):
 </p>
 <div class="cardfoot"><a href="https://www.genrank.com/ko-kr/c/{e(c["key"])}" target="_blank" rel="noopener">GenRank.com에서 ‘{e(c["name"])}’ 전체 순위 보기 →</a>
 <a href="../../#c={e(c["key"])}">레이더에서 이 자리 카드 열기 →</a></div>
+<p class="src-row">이 페이지의 숫자가 나온 GenRank.com 원문: <a href="https://www.genrank.com/ko-kr/c/{e(c["key"])}" target="_blank" rel="noopener">‘{e(c["name"])}’ 카테고리 순위 ↗</a>
+{f' · <a href="https://www.genrank.com/ko-kr/e/{e(leader_slug)}" target="_blank" rel="noopener">‘{e(leader)}’ 브랜드 페이지 ↗</a>' if leader_slug else ''}
+{f' · <a href="https://www.genrank.com/ko-kr/e/{e(runner_slug)}" target="_blank" rel="noopener">‘{e(r["name"])}’ 브랜드 페이지 ↗</a>' if runner_slug else ''}</p>
 <p class="score" style="margin:12px 0 0">출처: GenRank.com · 한국어 지수 · 최신 에디션 {e(t["w"])} (방법론 v7) · 데이터 생성 {e(meta["generatedAtKst"])}</p>
 </article>
 <p style="margin:18px 0"><a href="../../">← 내 브랜드 레이더 · 이번 주 자리 교체 통신으로 돌아가기</a></p>
@@ -219,6 +227,9 @@ def main():
         'avgReignWeeks': d.get('avgReignWeeks'),
         'nextEdition': (datetime.date.fromisoformat(d['edition']) + datetime.timedelta(days=7)).isoformat(),
         'buildCommit': git_commit(),
+        'appVersion': 'v5',
+        'scheduleCron': '0 22 * * 0',
+        'scheduleWorkflow': '.github/workflows/weekly-update.yml',
         'site': SITE + '/',
         'feed': SITE + '/feed.xml',
         'ics': SITE + '/edition-checkin.ics',

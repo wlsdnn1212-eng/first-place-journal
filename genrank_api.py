@@ -9,6 +9,11 @@
 API 키는 환경변수 GENRANK_API_KEY 에서만 읽는다 (저장소·브라우저에 넣지 않음).
 
 실행:  GENRANK_API_KEY=grk_... python genrank_api.py [--update]
+
+자동 갱신 일정: .github/workflows/weekly-update.yml 의 schedule.cron = '0 22 * * 0'
+           (= 매주 월요일 07:00 KST, 일요일 00:00 KST에 열리는 새 주간 에디션을 받아온다.)
+           워크플로가 이 스크립트의 --update → build_data.py → build_pages.py → verify.py 순서로 돌린다.
+           같은 내용의 사본이 저장소 최상위 weekly-update.yml 에도 있어 파일 목록에서 바로 보인다.
 """
 import json, os, sys, time, urllib.parse, urllib.request
 

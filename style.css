@@ -1,4 +1,4 @@
-/* 1위의 자리 v4 — 에디토리얼 브리핑 (신문 지면 톤) */
+/* 1위의 자리 v5 — 에디토리얼 브리핑 (신문 지면 톤) */
 :root{
   --paper:#f7f3ea; --paper2:#efe8d9; --ink:#16130f; --muted:#6b6355; --line:#d8cebb;
   --accent:#b8372a; --accent-soft:#f6e3de; --ok:#2f6b4f; --ok-soft:#e2efe7; --warn:#8a5a12; --warn-soft:#f4e8d0;
@@ -93,13 +93,20 @@ button{font-family:inherit}
 /* ── 내 브랜드 레이더 ── */
 .notice{font-size:13.5px;margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:var(--warn-soft);color:#4a3410}
 .notice.err{border-color:var(--accent);background:var(--accent-soft);color:#5a1a12}
+.notice.info{border-color:var(--ink);background:var(--paper2);color:#2a241b}
 .notice .linkbtn{margin-left:6px}
+.srclabel{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.ext{font-size:.82em;color:var(--muted)}
+a.wcat{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+a.wcat:hover{text-decoration-color:var(--ink)}
 .empty-state{border:1px dashed var(--line);border-radius:6px;padding:22px 20px;font-size:14.5px;color:var(--muted);background:rgba(255,255,255,.35);margin-top:16px}
 .empty-state b{color:var(--ink)}
 
 .watchlist{margin-top:18px;display:grid;gap:8px}
 .wcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px 16px;position:relative}
+.wcard.preview{background:#fffaf0}
 .wcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ink);border-radius:6px 0 0 6px}
+.wcard.preview:before{background:var(--accent)}
 .whead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px}
 .whead h3{font-family:var(--serif);font-size:25px;margin:0;letter-spacing:-.03em;line-height:1.2}
 .wmeta{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
@@ -136,6 +143,16 @@ button{font-family:inherit}
 .wrow-links a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .wmore{margin-top:12px}
 .risks{margin-top:14px;font-size:12px;color:var(--muted)}
+.wmeta a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+
+/* 결과를 보고 할 일 */
+.wsteps{margin:14px 0 2px;padding:12px 14px 10px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+.wsteps-h{font-size:11.5px;font-weight:800;letter-spacing:.09em;color:var(--accent);margin:0 0 6px}
+.wsteps ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.wsteps li{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:#2e2820}
+.wsteps .stepn{flex:none;width:19px;height:19px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:2px}
+.wsteps b{font-weight:750}
+.wsteps a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 
 /* ── 1:1 맞대결 ── */
 .duelpick{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
@@ -145,6 +162,9 @@ button{font-family:inherit}
 .duelcard .placeholder{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding:18px 0 0}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:24px 24px 18px}
 .dcard .dcat{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.d-note{font-size:13px;margin:0 0 10px;padding:9px 13px;background:var(--paper2);border-left:3px solid var(--ink);color:#2a241b}
+.dside a,.challenger .who a,.o-name a{text-decoration:none;border-bottom:1px solid var(--line)}
+.dside a:hover,.challenger .who a:hover,.o-name a:hover{border-color:var(--ink)}
 .dcard h3{font-family:var(--serif);font-size:clamp(22px,3.6vw,32px);margin:4px 0 2px;letter-spacing:-.03em;line-height:1.25}
 .dside{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:18px 0 6px}
 .dside .who{font-family:var(--serif);font-size:clamp(18px,3vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.25}
@@ -184,6 +204,11 @@ button{font-family:inherit}
 .newlist summary{cursor:pointer;font-weight:700;font-size:14.5px}
 .newlist summary span{color:var(--muted);font-weight:500}
 .newlist .cloud{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.newitem{display:inline-flex;align-items:center;gap:4px}
+.newlink{font-size:11.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+.newlink:hover{color:var(--ink)}
+.srclink{font-size:11.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px;margin-left:4px}
+.srclink:hover{color:var(--ink)}
 
 /* ── 자리 카드 (색인·해시 #c=) ── */
 .catcard{margin-top:16px}
@@ -229,6 +254,8 @@ button{font-family:inherit}
 
 /* ── 이럴 때 · 방법론 ── */
 .scenes{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.who-for{font-size:14.5px;line-height:1.7;color:#3d372e;margin:12px 0 0;padding:12px 14px;background:var(--paper2);border-radius:4px}
+.who-for b{color:var(--ink)}
 .scenes li{font-size:15px;line-height:1.65;padding-left:16px;border-left:2px solid var(--accent)}
 .scenes b{font-weight:750}
 .note{font-size:13.5px;color:var(--muted);margin-top:14px;padding:0;list-style:none;display:grid;gap:7px}
@@ -255,3 +282,5 @@ dialog.copy .dfoot{padding:10px 18px;border-top:1px solid var(--line);text-align
 /* ── 정적 자리 페이지 (/c/{key}/) ── */
 .subpage .wrap{max-width:760px}
 .hidden{display:none}
+.src-row{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.src-row a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}

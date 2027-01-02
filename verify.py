@@ -42,7 +42,8 @@ def read(p):
 def main():
     print('== 1. 필수 파일 ==')
     for f in ['genrank_api.py', 'build_data.py', 'build_pages.py', 'verify.py', 'index.html', 'style.css', 'app.js',
-              'feed.xml', 'edition-checkin.ics', 'sitemap.xml', 'robots.txt', 'og.png',
+              'feed.xml', 'edition-checkin.ics', 'sitemap.xml', 'robots.txt', 'og.png', 'weekly-update.yml', 'README.md',
+              '.github/workflows/weekly-update.yml',
               'data/meta.json', 'data/journal.json', 'data/brands.json', 'data/dispatch.json']:
         check((ROOT / f).exists(), f)
 
@@ -70,6 +71,14 @@ def main():
     for k in ['generatedAt', 'generatedAtKst', 'buildCommit', 'nextEdition', 'changesTotal', 'newLeadersThisWeek']:
         check(bool(m.get(k)) or m.get(k) == 0, 'meta.%s = %s' % (k, m.get(k)))
     check(m.get('edition') == j.get('edition'), 'meta.edition == journal.edition')
+    check(bool(d.get('previewBrands')) and all(pv in b.get('brands', {}) for pv in d.get('previewBrands', [])),
+          'dispatch.previewBrands = %s (첫 화면 대표 브랜드)' % d.get('previewBrands'))
+    slugs_ok = sum(1 for v in b.get('brands', {}).values() if v.get('slug'))
+    check(slugs_ok == len(b.get('brands', {})), '브랜드 slug %d/%d (GenRank.com /ko-kr/e/ 링크용)' % (slugs_ok, len(b.get('brands', {}))))
+    wf = read('.github/workflows/weekly-update.yml')
+    check("cron: '0 22 * * 0'" in wf and 'workflow_dispatch' in wf, '주간 갱신 일정 코드 (.github/workflows/weekly-update.yml cron 0 22 * * 0)')
+    rootwf = read('weekly-update.yml')
+    check("cron: '0 22 * * 0'" in rootwf, '최상위 weekly-update.yml 사본에도 같은 cron')
 
     print('== 4. 정적 페이지 %d장 (검색 노출) ==' % len(cats))
     missing, no_canon, no_og = [], 0, 0
@@ -105,14 +114,25 @@ def main():
     print('== 6. 색인 페이지 메타 ==')
     idx = read('index.html')
     for needle, label in [('rel="canonical"', 'canonical'), ('og:image', 'og:image'), ('application/rss+xml', 'RSS 대체 링크'),
-                          ('application/ld+json', '구조화 데이터'), ('app.js?v=6', 'app.js 로드'), ('style.css?v=6', 'style.css 로드')]:
+                          ('application/ld+json', '구조화 데이터'), ('app.js?v=7', 'app.js 로드'), ('style.css?v=7', 'style.css 로드'),
+                          ('id="radarnote"', '첫 화면 대표 결과 안내'), ('누구를 위한 서비스인가', '사용자 정의')]:
         check(needle in idx, 'index.html ' + label)
     js = read('app.js')
     for needle, label in [('response.ok', 'app.js response.ok 검사'), ('try', 'app.js try/catch'), ('catch', 'app.js catch'),
-                          ('다시 시도', 'app.js 재시도 버튼'), ('localStorage', 'app.js 지난 방문 스냅샷')]:
+                          ('다시 시도', 'app.js 재시도 버튼'), ('localStorage', 'app.js 지난 방문 스냅샷'),
+                          ('genrankCatUrl', 'app.js GenRank 카테고리 원문 링크 함수'), ('/ko-kr/e/', 'app.js GenRank 브랜드 페이지 링크'),
+                          ('nextStepsHTML', 'app.js 결과→할 일 단계'), ('previewBrands', 'app.js 핀 전 대표 결과 렌더'),
+                          ('data-sharebrand', 'app.js 레이더 공유 링크')]:
         check(needle in js, label)
 
-    print('== 7. 비밀키 노출 검사 ==')
+    print('== 7. 문서·휴대폰 화면 자료 ==')
+    rd = read('README.md')
+    check('## 실행 방법' in rd, 'README 실행 방법 절')
+    check('screenshots/' in rd and (ROOT / 'screenshots').is_dir(), 'README 휴대폰 화면 증빙 이미지 참조')
+    check('0 22 * * 0' in rd, 'README 자동 갱신 일정(cron) 명시')
+    check('0 22 * * 0' in read('genrank_api.py'), 'genrank_api.py 머리말에 주간 일정 명시')
+
+    print('== 8. 비밀키 노출 검사 ==')
     leaked = []
     pat = re.compile(r'grk_[A-Za-z0-9]{8,}|Bearer\s+[A-Za-z0-9._-]{20,}')
     for p in ROOT.rglob('*'):

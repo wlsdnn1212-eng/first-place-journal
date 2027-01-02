@@ -1,6 +1,7 @@
-/* 1위의 자리 v4 — 내 브랜드 레이더 · 1:1 맞대결 · 이번 주 자리 교체 통신
+/* 1위의 자리 v5 — 내 브랜드 레이더 · 1:1 맞대결 · 이번 주 자리 교체 통신
  * 정적 데이터만 읽는다: data/journal.json, data/brands.json, data/dispatch.json, data/meta.json
  * 개인정보(핀 목록·지난 방문 스냅샷)는 이 브라우저의 localStorage에만 저장한다.
+ * 숫자를 보여 주는 곳마다 그 숫자가 나온 GenRank.com 카테고리(/ko-kr/c/{key})·브랜드(/ko-kr/e/{slug}) 페이지로 링크한다.
  */
 (function () {
   'use strict';
@@ -12,6 +13,14 @@
   const pad = n => (n < 10 ? '0' : '') + n;
   const fmt = n => (typeof n !== 'number' ? '–' : (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, ''));
   const fmt1 = n => (typeof n !== 'number' ? '–' : n.toFixed(1));
+
+  // ── GenRank.com 원문 링크 (숫자 옆에 항상 붙는 출처) ──
+  function genrankCatUrl(key) { return 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(key); }
+  function genrankBrandUrl(name) {
+    const b = state.brands && state.brands[name];
+    const slug = b && b.slug;
+    return slug ? 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(slug) : null;
+  }
 
   const K_WATCH = 'fp.v4.watch';
   const K_VISIT = 'fp.v4.visit';
@@ -151,6 +160,8 @@
       parts.push('<span class="dot"></span><span>생성 시각 정보 없음</span>');
     }
     parts.push('<a href="feed.xml">RSS 피드</a><a href="edition-checkin.ics">매주 일요일 체크인 .ics</a>');
+    parts.push('<a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">출처 GenRank.com ↗</a>');
+    parts.push('<span title="GitHub Actions .github/workflows/weekly-update.yml · cron 0 22 * * 0 = 월요일 07:00 KST">자동 갱신 월 07:00 KST</span>');
     $('#issuebar').innerHTML = parts.join(' ');
   }
 
@@ -212,7 +223,7 @@
         const cur = curMap[k];
         const oldRank = oldMap[k];
         if (!cur) {
-          out.watchDiffs.push({ brand: name, text: (state.catByKey[k] ? state.catByKey[k].name : k) + ': 상위 10위 밖으로 밀려남 (지난 방문 ' + oldRank + '위)', cls: 'down' });
+          out.watchDiffs.push({ brand: name, key: k, text: (state.catByKey[k] ? state.catByKey[k].name : k) + ': 상위 10위 밖으로 밀려남 (지난 방문 ' + oldRank + '위)', cls: 'down' });
           return;
         }
         if (cur.rank !== oldRank) {
@@ -220,11 +231,11 @@
           let extra = '';
           if (cur.rank === 1) extra = ' — 1위 등극!';
           else if (oldRank === 1) extra = ' — 1위 자리를 내줌';
-          out.watchDiffs.push({ brand: name, text: cur.category + ': ' + oldRank + '위 → ' + cur.rank + '위' + extra, cls: up ? 'up' : 'down' });
+          out.watchDiffs.push({ brand: name, key: k, text: cur.category + ': ' + oldRank + '위 → ' + cur.rank + '위' + extra, cls: up ? 'up' : 'down' });
         }
       });
       Object.keys(curMap).forEach(k => {
-        if (!(k in oldMap)) out.watchDiffs.push({ brand: name, text: curMap[k].category + ': 새로 ' + curMap[k].rank + '위로 진입', cls: 'flat' });
+        if (!(k in oldMap)) out.watchDiffs.push({ brand: name, key: k, text: curMap[k].category + ': 새로 ' + curMap[k].rank + '위로 진입', cls: 'flat' });
       });
     });
     return out;
@@ -250,12 +261,13 @@
     } else if (diff.kind === 'new') {
       const lines = [];
       diff.watchDiffs.slice(0, 12).forEach(x => {
-        lines.push('<li><span class="tag">' + esc(x.brand) + '</span><span class="' + x.cls + '">' + esc(x.text) + '</span></li>');
+        lines.push('<li><span class="tag">' + esc(x.brand) + '</span><span class="' + x.cls + '">' + esc(x.text) + '</span>' +
+          (x.key ? '<a class="srclink" href="' + genrankCatUrl(x.key) + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(state.catByKey[x.key] ? state.catByKey[x.key].name : x.key) + '’ 원문 ↗</a>' : '') + '</li>');
       });
       if (!diff.watchDiffs.length && state.watch.length) lines.push('<li>핀한 브랜드의 순위 변동은 없었어요.</li>');
       if (diff.changedCats.length) {
-        const sample = diff.changedCats.slice(0, 5).map(c => esc(c.name) + ': ' + esc(c.from) + ' → ' + esc(c.to)).join(' · ');
-        lines.push('<li><span class="tag">전체</span><span>1위가 바뀐 자리 <b>' + diff.changedCats.length + '곳</b> — ' + sample + (diff.changedCats.length > 5 ? ' 외' : '') + '</span></li>');
+        const sample = diff.changedCats.slice(0, 5).map(c => '<a href="' + genrankCatUrl(c.key) + '" target="_blank" rel="noopener">' + esc(c.name) + '</a>: ' + esc(c.from) + ' → ' + esc(c.to)).join(' · ');
+        lines.push('<li><span class="tag">전체</span><span>1위가 바뀐 자리 <b>' + diff.changedCats.length + '곳</b> — ' + sample + (diff.changedCats.length > 5 ? ' 외' : '') + ' <span class="wparent">(자리 이름을 누르면 GenRank.com 원문)</span></span></li>');
       }
       body = '<div class="since-head"><b>새 에디션 <span class="newbadge">' + esc(ed) + '</span> 이 반영됐어요</b>' +
         '<span class="next">' + esc(nextLabel) + '</span></div>' +
@@ -327,6 +339,22 @@
   }
 
   // ───────────────────────── 내 브랜드 레이더 ─────────────────────────
+  function riskOrder(rec) {
+    if (rec.rank === 1) {
+      const p = rec.leadPct;
+      if (p == null) return 9;
+      if (p < 1) return 0;
+      if (p < 3) return 1;
+      if (p < 10) return 3;
+      return 6;
+    }
+    const p = rec.behindPct;
+    if (p == null) return 9;
+    if (p < 3) return 2;
+    if (p < 10) return 4;
+    return 7;
+  }
+
   function flagFor(rec) {
     if (rec.rank === 1) {
       const p = rec.leadPct;
@@ -373,40 +401,95 @@
 
   function rowHTML(brand, rec, idx) {
     const rk = rec.rank === 1 ? '<span class="rankbadge r1">1위</span>' : '<span class="rankbadge rx">' + rec.rank + '위</span>';
-    const gurl = 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(rec.categoryKey);
+    const gurl = genrankCatUrl(rec.categoryKey);
+    const burl = genrankBrandUrl(brand);
     return '<div class="wrow">' +
       '<div class="wrow-top">' + rk +
-      '<span class="wcat">' + esc(rec.category) + '</span>' +
+      '<a class="wcat" href="' + gurl + '" target="_blank" rel="noopener" title="GenRank.com에서 ‘' + esc(rec.category) + '’ 전체 순위 보기">' + esc(rec.category) + ' <span class="ext">↗</span></a>' +
       (rec.parent ? '<span class="wparent">' + esc(rec.parent) + '</span>' : '') +
       '<span class="wscore">점수 ' + fmt(rec.score) + '</span>' + deltaHTML(rec) + '</div>' +
       '<div class="wrow-body">' + spark(rec.spark) +
       '<span class="wstatus">' + statusText(rec) + '</span></div>' +
       '<div class="wrow-links">' +
       '<span>최근 4주 순위 ' + ranksText(rec) + '</span>' +
-      '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com 원문 ↗</a>' +
+      '<span class="srclabel">숫자가 나온 곳</span>' +
+      '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(rec.category) + '’ 카테고리 순위 ↗</a>' +
+      (burl ? '<a href="' + burl + '" target="_blank" rel="noopener">‘' + esc(brand) + '’ 브랜드 페이지 ↗</a>' : '') +
       '<a href="c/' + encodeURIComponent(rec.categoryKey) + '/">이 자리 페이지</a>' +
       (rec.aheadName ? '<button class="linkbtn" type="button" data-duel="' + esc(brand + '|' + rec.aheadName) + '">' + esc(brand) + ' vs ' + esc(rec.aheadName) + ' 맞대결 →</button>' : '') +
       '</div></div>';
   }
 
+  // 결과를 보고 바로 이어서 할 일 — 지금(맞대결) → 오늘(공유) → 다음 에디션(체크인) → 근거(GenRank.com 원문)
+  function nextStepsHTML(brand, b) {
+    if (!b || !b.cats || !b.cats.length) return '';
+    const rec = b.cats.slice().sort((x, y) => riskOrder(x) - riskOrder(y) || x.rank - y.rank)[0];
+    const gurl = genrankCatUrl(rec.categoryKey);
+    const burl = genrankBrandUrl(brand);
+    const fl = flagFor(rec);
+    const ahead = rec.aheadName;
+    const gapTxt = rec.rank === 1
+      ? (ahead ? '2위 ' + esc(ahead) + '와 ' + fmt1(rec.leadScore) + '점(' + fmt1(rec.leadPct) + '%) 차' : '이번 주 유일한 후보')
+      : (ahead ? '바로 앞 ' + esc(ahead) + '와 ' + fmt1(rec.behindScore) + '점(' + fmt1(rec.behindPct) + '%) 차' : '앞선 브랜드 정보 없음');
+    const urgency = fl.cls === 'danger' ? '지금' : (fl.cls === 'warn' ? '이번 주 안에' : '이번 주에');
+    const li1 = '<li><span class="stepn">1</span><div><b>' + urgency + '</b> — ' + esc(rec.category) + ' ' + rec.rank + '위, ' + gapTxt + '. ' +
+      (ahead && ahead !== brand ? '<button class="linkbtn" type="button" data-duel="' + esc(brand + '|' + ahead) + '">‘' + esc(ahead) + '’와 1:1 맞대결로 차이 확인 →</button>' : '') + '</div></li>';
+    const li2 = '<li><span class="stepn">2</span><div><b>오늘 공유</b> — ' +
+      '<button class="linkbtn" type="button" data-copy="' + esc(brand) + '">3줄 요약 복사</button> · ' +
+      '<button class="linkbtn" type="button" data-sharebrand="' + esc(brand) + '">레이더 공유 링크 복사</button></div></li>';
+    const li3 = '<li><span class="stepn">3</span><div><b>다음 에디션에 다시</b> — ' +
+      '<a href="edition-checkin.ics" download>매주 일요일 09:00 체크인을 캘린더(.ics)에 넣기</a>. 그날 이 화면을 다시 열면 <b>지난 방문 이후</b>에서 바뀐 자리만 먼저 보여 줍니다.</div></li>';
+    const li4 = '<li><span class="stepn">4</span><div><b>근거 확인</b> — ' +
+      '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(rec.category) + '’ 카테고리 순위 ↗</a>' +
+      (burl ? ' · <a href="' + burl + '" target="_blank" rel="noopener">‘' + esc(brand) + '’ 브랜드 페이지 ↗</a>' : '') + '</div></li>';
+    return '<div class="wsteps" aria-label="이 결과를 보고 할 일"><p class="wsteps-h">이 결과를 보고 할 일</p><ol>' + li1 + li2 + li3 + li4 + '</ol></div>';
+  }
+
   function renderWatchlist() {
     const box = $('#watchlist');
+    const note = $('#radarnote');
     if (!state.brands) {
       box.innerHTML = '<div class="boot-error"><h2>브랜드 색인을 불러오지 못했어요</h2><p>레이더에 필요한 브랜드 데이터(brands.json)를 읽지 못했습니다. 나머지 기능(이번 주 통신·자리 색인)은 그대로 쓸 수 있어요.</p><p><button class="btn small" type="button" data-retry="1">다시 시도</button></p></div>';
+      if (note) note.hidden = true;
       return;
     }
-    if (!state.watch.length) {
-      box.innerHTML = '<div class="empty-state"><b>아직 핀한 브랜드가 없어요.</b><br>위 검색창에 브랜드 이름을 넣거나(예: 스타벅스, 숨고, ChatGPT) 예시 버튼을 눌러 보세요. 핀한 브랜드는 이 브라우저에만 저장돼 다음 방문 때도 그대로 남아 있습니다.</div>';
+    const preview = !state.watch.length;
+    const previewNames = preview ? ((state.dispatch && state.dispatch.previewBrands) || []).filter(n => state.brands[n]) : [];
+    if (preview) {
+      if (note) {
+        note.hidden = false;
+        note.className = 'notice info';
+        note.innerHTML = '<b>아직 핀한 브랜드가 없어, 이번 주 대표 브랜드 ' + previewNames.length + '곳의 실제 결과를 먼저 보여 드립니다</b> (' + previewNames.map(esc).join(' · ') + '). 위 검색창에서 내 브랜드를 검색해 핀하면 내 브랜드 카드로 바뀝니다.';
+      }
+      box.innerHTML = previewNames.map(name => {
+        const b = state.brands[name];
+        if (!b) return '';
+        const shown = Math.min(b.cats.length, 4);
+        const burl = genrankBrandUrl(name);
+        return '<article class="wcard preview" data-brand="' + esc(name) + '">' +
+          '<header class="whead"><div><h3>' + esc(name) + '</h3><p class="wmeta">이번 주 대표 · 상위 10위 안 자리 ' + b.count + '곳' + (b.firsts ? ' · 그중 1위 ' + b.firsts + '곳' : '') +
+          (burl ? ' · <a href="' + burl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(name) + '’ 브랜드 페이지 ↗</a>' : '') + '</p></div>' +
+          '<div class="wact"><button class="btn small" type="button" data-pin="' + esc(name) + '">＋ 내 레이더에 핀</button></div></header>' +
+          nextStepsHTML(name, b) +
+          b.cats.slice(0, shown).map(r => rowHTML(name, r)).join('') +
+          (b.cats.length > 4 ? '<div class="wmore"><button class="linkbtn" type="button" data-pin="' + esc(name) + '">핀해서 나머지 ' + (b.cats.length - 4) + '개 자리까지 보기 →</button></div>' : '') +
+          '</article>';
+      }).join('') + '<p class="risks">역전 위험 판정: 1위는 2위와의 점수 차(1% 미만 = 높음 · 3% 미만 = 아슬아슬 · 10% 미만 = 관찰), 1위가 아니면 바로 앞 브랜드와의 점수 차(3% 미만 = 역전 임박 · 10% 미만 = 추격권)로 매깁니다. 최근 4주 순위는 2026-12-06 → 12-27 에디션 순서입니다.</p>';
       return;
     }
+    if (note) { note.hidden = true; note.innerHTML = ''; }
     box.innerHTML = state.watch.map(name => {
       const b = state.brands[name];
       if (!b) return '';
       const shown = state.watchExpanded && state.watchExpanded[name] ? b.cats.length : Math.min(b.cats.length, 4);
+      const burl = genrankBrandUrl(name);
       return '<article class="wcard" data-brand="' + esc(name) + '">' +
-        '<header class="whead"><div><h3>' + esc(name) + '</h3><p class="wmeta">상위 10위 안 자리 ' + b.count + '곳' + (b.firsts ? ' · 그중 1위 ' + b.firsts + '곳' : '') + '</p></div>' +
+        '<header class="whead"><div><h3>' + esc(name) + '</h3><p class="wmeta">상위 10위 안 자리 ' + b.count + '곳' + (b.firsts ? ' · 그중 1위 ' + b.firsts + '곳' : '') +
+        (burl ? ' · <a href="' + burl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(name) + '’ 브랜드 페이지 ↗</a>' : '') + '</p></div>' +
         '<div class="wact"><button class="btn small" type="button" data-copy="' + esc(name) + '">3줄 요약 복사</button>' +
+        '<button class="btn ghost small" type="button" data-sharebrand="' + esc(name) + '">공유 링크</button>' +
         '<button class="iconbtn" type="button" data-remove="' + esc(name) + '" aria-label="' + esc(name) + ' 핀 해제">핀 해제 ×</button></div></header>' +
+        nextStepsHTML(name, b) +
         b.cats.slice(0, shown).map(r => rowHTML(name, r)).join('') +
         (b.cats.length > 4 ? '<div class="wmore"><button class="linkbtn" type="button" data-togglebrand="' + esc(name) + '">' +
           (shown < b.cats.length ? '나머지 ' + (b.cats.length - 4) + '개 자리 더 보기 ▾' : '접기 ▴') + '</button></div>' : '') +
@@ -429,6 +512,7 @@
       lines.push(s);
     });
     if (b.cats.length > 3) lines.push('• 그 외 상위 10위 안 자리 ' + (b.cats.length - 3) + '곳');
+    b.cats.slice(0, 3).forEach(r => lines.push('  근거: GenRank.com ‘' + r.category + '’ → ' + genrankCatUrl(r.categoryKey)));
     lines.push('출처: GenRank.com — https://wlsdnn1212-eng.github.io/first-place-journal/');
     return lines.join('\n');
   }
@@ -558,14 +642,16 @@
       ? '<div class="dtabs">' + shared.map((s, i) => '<button type="button" class="chip' + (i === idx ? ' sel' : '') + '" data-duelcat="' + esc(s.a.categoryKey) + '">' + esc(s.a.category) + '</button>').join('') + '</div>'
       : '';
     const url = location.origin + location.pathname + '?watch=' + encodeURIComponent(nameA) + ',' + encodeURIComponent(nameB) + '&duel=1';
-    const gurl = 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(ra.categoryKey);
+    const gurl = genrankCatUrl(ra.categoryKey);
+    const bura = genrankBrandUrl(nameA), burb = genrankBrandUrl(nameB);
 
-    box.innerHTML = '<div class="dcard">' +
+    box.innerHTML = (state.duel.example ? '<p class="d-note"><b>이번 주 예시 맞대결</b> — 이번 주 에디션의 실제 두 브랜드를 먼저 보여 드립니다. 위 입력칸에서 다른 두 브랜드로 바꾸면 그 조합으로 바로 다시 그립니다.</p>' : '') +
+      '<div class="dcard">' +
       '<p class="dcat">' + (ra.parent ? esc(ra.parent) + ' › ' : '') + esc(ra.category) + ' · ' + esc(state.journal.edition) + ' 에디션</p>' +
       '<h3>' + esc(lead === 'a' ? nameA : nameB) + ' vs ' + esc(lead === 'a' ? nameB : nameA) + '</h3>' +
-      '<div class="dside"><div><div class="who">' + esc(nameA) + '</div><div class="pts">' + ra.rank + '위 · 점수 ' + fmt(scoreA) + '</div></div>' +
+      '<div class="dside"><div><div class="who">' + (bura ? '<a href="' + bura + '" target="_blank" rel="noopener">' + esc(nameA) + '</a>' : esc(nameA)) + '</div><div class="pts">' + ra.rank + '위 · 점수 ' + fmt(scoreA) + '</div></div>' +
       '<div class="mid">이번 주<br>맞대결</div>' +
-      '<div><div class="who right">' + esc(nameB) + '</div><div class="pts">' + rb.rank + '위 · 점수 ' + fmt(scoreB) + '</div></div></div>' +
+      '<div><div class="who right">' + (burb ? '<a href="' + burb + '" target="_blank" rel="noopener">' + esc(nameB) + '</a>' : esc(nameB)) + '</div><div class="pts">' + rb.rank + '위 · 점수 ' + fmt(scoreB) + '</div></div></div>' +
       '<svg class="tug" viewBox="0 0 600 44" role="img" aria-label="' + esc(nameA + ' ' + fmt(scoreA) + '점, ' + nameB + ' ' + fmt(scoreB) + '점 차이 확대 막대') + '">' +
       '<rect class="track" x="0" y="2" width="600" height="16" rx="8"/><rect class="bar-a" x="0" y="2" width="' + wa.toFixed(1) + '" height="16" rx="8"/>' +
       '<rect class="track" x="0" y="26" width="600" height="16" rx="8"/><rect class="bar-b" x="0" y="26" width="' + wb.toFixed(1) + '" height="16" rx="8"/>' +
@@ -579,13 +665,15 @@
       tabs +
       '<div class="dfoot"><button class="btn small" type="button" data-copyd="' + esc(nameA + '|' + nameB) + '">공유 링크 복사</button>' +
       '<button class="btn ghost small" type="button" data-pinboth="' + esc(nameA + '|' + nameB) + '">둘 다 레이더에 핀</button>' +
-      '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com에서 ‘' + esc(ra.category) + '’ 전체 순위 ↗</a>' +
+      '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(ra.category) + '’ 카테고리 순위 ↗</a>' +
+      (bura ? '<a href="' + bura + '" target="_blank" rel="noopener">‘' + esc(nameA) + '’ 브랜드 페이지 ↗</a>' : '') +
+      (burb ? '<a href="' + burb + '" target="_blank" rel="noopener">‘' + esc(nameB) + '’ 브랜드 페이지 ↗</a>' : '') +
       '<a href="c/' + encodeURIComponent(ra.categoryKey) + '/">이 자리 페이지</a></div>' +
       '<p class="legend">공유 링크: ' + esc(location.origin + location.pathname + '?watch=' + nameA + ',' + nameB + '&duel=1') + '</p></div>';
   }
 
   function openDuel(a, b) {
-    state.duel = { a: a, b: b, cat: null };
+    state.duel = { a: a, b: b, cat: null, example: false };
     $('#duelA').value = a || ''; $('#duelB').value = b || '';
     renderDuel();
     const sec = $('#duel');
@@ -602,20 +690,27 @@
       return;
     }
     box.innerHTML = d.stories.map((s, i) => {
-      const gurl = 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(s.catKey);
+      const gurl = genrankCatUrl(s.catKey);
       const duel = (s.duel || []).filter(Boolean).join('|');
+      const brandLinks = (s.duel || []).filter(Boolean).map(nm => {
+        const u = genrankBrandUrl(nm);
+        return u ? '<a href="' + u + '" target="_blank" rel="noopener">‘' + esc(nm) + '’ 브랜드 페이지 ↗</a>' : '';
+      }).filter(Boolean).join(' ');
       return '<li class="story"><span class="sno">' + (i + 1) + '</span><div>' +
         '<p class="kicker">' + esc(s.kicker) + (s.parent ? ' · ' + esc(s.parent) + ' › ' + esc(s.catName) : '') + '</p>' +
         '<h3 class="shead">' + esc(s.title) + '</h3>' +
         '<p class="sbody">' + esc(s.body) + '</p>' +
         '<p class="sfoot"><button class="linkbtn" type="button" data-cat="' + esc(s.catKey) + '">이 자리 카드 보기</button>' +
         (duel ? '<button class="linkbtn" type="button" data-duel="' + esc(duel) + '">1:1 맞대결로 보기</button>' : '') +
-        '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com 원문 ↗</a>' +
+        '<span class="srclabel">숫자가 나온 곳</span>' +
+        '<a href="' + gurl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(s.catName) + '’ 카테고리 순위 ↗</a>' +
+        brandLinks +
         '<a href="c/' + encodeURIComponent(s.catKey) + '/">자리 페이지</a></p></div></li>';
     }).join('');
     $('#newsummary').textContent = '(' + d.newCount + '곳)';
     $('#newlist').innerHTML = d.newThisWeek.map(x =>
-      '<button type="button" class="chip" data-cat="' + esc(x.key) + '"><b>' + esc(x.to) + '</b> ← ' + esc(x.from) + ' · ' + esc(x.name) + '</button>').join('');
+      '<span class="newitem"><button type="button" class="chip" data-cat="' + esc(x.key) + '"><b>' + esc(x.to) + '</b> ← ' + esc(x.from) + ' · ' + esc(x.name) + '</button>' +
+      '<a class="newlink" href="' + genrankCatUrl(x.key) + '" target="_blank" rel="noopener" title="GenRank.com ‘' + esc(x.name) + '’ 카테고리 순위">원문 ↗</a></span>').join('');
   }
 
   // ───────────────────────── 자리별 색인 · 자리 카드 ─────────────────────────
@@ -647,19 +742,22 @@
       ? '<ul class="changes">' + c.changes.slice().reverse().map(x => '<li><span class="d">' + mmdd(x.week) + ' 에디션</span><span class="from">' + esc(x.from) + '</span><span class="arrow">→</span><span class="to">' + esc(x.to) + '</span></li>').join('') + '</ul>'
       : '<p class="score" style="margin:8px 0 0">관측한 ' + c.weeks + '개 에디션(' + mmdd(c.firstWeek) + '~) 동안 1위가 한 번도 바뀌지 않았습니다.</p>';
     const w1 = 50, w2 = (r && t.s && t.s2) ? Math.max(4, Math.min(50, 50 * t.s2 / t.s)) : 0;
-    const gurl = 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(c.key);
+    const gurl = genrankCatUrl(c.key);
+    const lurl = genrankBrandUrl(c.leader.name);
+    const rurl = r ? genrankBrandUrl(r.name) : null;
     box.innerHTML = '<article class="card">' +
       '<p class="crumb">' + (c.parent ? '<span>' + esc(c.parent) + '</span><span class="sep">›</span>' : '') + '<b>' + esc(c.name) + '</b><span class="q">질문 ' + c.questions + ' · 브랜드 ' + c.brands.toLocaleString() + '</span></p>' +
-      '<div class="o-label">이 자리의 주인</div><h3 class="o-name">' + esc(c.leader.name) + '</h3>' +
+      '<div class="o-label">이 자리의 주인 · GenRank.com ‘' + esc(c.name) + '’ 카테고리 순위</div><h3 class="o-name">' + (lurl ? '<a href="' + lurl + '" target="_blank" rel="noopener">' + esc(c.leader.name) + '</a>' : esc(c.leader.name)) + '</h3>' +
       '<div class="o-meta"><span class="badge reign">' + esc(reign) + '</span>' + (changedThisWeek ? '<span class="badge new">이번 주 새 주인</span>' : '') + '<span class="score">GenRank 점수 ' + esc(t.s) + '</span></div>' +
-      (r ? '<div class="challenger"><div class="o-label" style="margin-top:0">문을 두드리는 쪽 · 2위</div><div class="who">' + esc(r.name) + '</div><div class="sub">' + r.streak + '주 연속 2위 · 점수 ' + esc(t.s2) + '</div><div class="sub">1위와 차이 <b>' + (diff == null ? '–' : fmt1(diff) + '점 (' + fmt1(pct) + '%)') + '</b>' + (pct != null && pct < 3 ? ' <span class="badge gap">역전 임박</span>' : '') + '</div></div>' : '') +
+      (r ? '<div class="challenger"><div class="o-label" style="margin-top:0">문을 두드리는 쪽 · 2위 · GenRank.com 브랜드 페이지</div><div class="who">' + (rurl ? '<a href="' + rurl + '" target="_blank" rel="noopener">' + esc(r.name) + '</a>' : esc(r.name)) + '</div><div class="sub">' + r.streak + '주 연속 2위 · 점수 ' + esc(t.s2) + '</div><div class="sub">1위와 차이 <b>' + (diff == null ? '–' : fmt1(diff) + '점 (' + fmt1(pct) + '%)') + '</b>' + (pct != null && pct < 3 ? ' <span class="badge gap">역전 임박</span>' : '') + '</div></div>' : '') +
       (r ? '<div class="gapbar" title="1위와 2위의 점수 비율"><i style="width:' + w1 + '%"></i><i style="width:' + w2 + '%"></i></div><p class="score" style="margin:4px 0 0">막대 = 1위 점수(검정)와 2위 점수(빨강)의 비율 · 2위는 1위의 ' + (t.s2 / t.s * 100).toFixed(1) + '%</p>' : '') +
       '<div class="tl-row"><h4 class="h-small">4개 에디션, 1위 점수 추이</h4>' + spark(c.timeline.map(x => x.s), { w: 180, h: 30 }) + '</div>' +
       '<div class="timeline">' + tl + '</div>' +
       '<div class="tl-row"><h4 class="h-small">주인이 바뀐 순간</h4></div>' + chg +
       '<p class="cta-row"><button class="btn small" type="button" data-pin="' + esc(c.leader.name) + '">‘' + esc(c.leader.name) + '’ 레이더에 핀</button>' +
       (r ? '<button class="btn ghost small" type="button" data-duel="' + esc(c.leader.name + '|' + r.name) + '">1:1 맞대결</button>' : '') +
-      '<a class="btn ghost small" href="' + gurl + '" target="_blank" rel="noopener">GenRank.com 원문 ↗</a></p>' +
+      '<a class="btn ghost small" href="' + gurl + '" target="_blank" rel="noopener">GenRank.com ‘' + esc(c.name) + '’ 카테고리 순위 ↗</a>' +
+      (lurl ? '<a class="btn ghost small" href="' + lurl + '" target="_blank" rel="noopener">‘' + esc(c.leader.name) + '’ 브랜드 페이지 ↗</a>' : '') + '</p>' +
       '<div class="cardfoot"><a href="c/' + encodeURIComponent(c.key) + '/">이 자리만 따로 적은 페이지 →</a><span class="score">출처: GenRank.com · 최신 에디션 ' + esc(t.w) + ' (방법론 v7)</span></div>' +
       '</article>';
     if (opts.setHash) {
@@ -733,6 +831,13 @@
         const parts = cd.dataset.copyd.split('|');
         const url = location.origin + location.pathname + '?watch=' + encodeURIComponent(parts[0]) + ',' + encodeURIComponent(parts[1]) + '&duel=1';
         copyText('[' + parts[0] + ' vs ' + parts[1] + '] GenRank.com AI 추천 순위 맞대결 — 1위의 자리: ' + url, '맞대결 공유 링크를 복사했어요');
+        return;
+      }
+      const sb = t.closest('[data-sharebrand]');
+      if (sb) {
+        const name = sb.dataset.sharebrand;
+        const url = location.origin + location.pathname + '?watch=' + encodeURIComponent(name);
+        copyText('[' + name + '] GenRank.com AI 추천 순위 주간 레이더 — 1위의 자리: ' + url, '레이더 공유 링크를 복사했어요');
         return;
       }
       const pb = t.closest('[data-pinboth]');
@@ -909,6 +1014,11 @@
       if (p.length >= 2 && state.brands[p[0]] && state.brands[p[1]] && !seen[p[0] + '|' + p[1]]) { seen[p[0] + '|' + p[1]] = 1; pairs.push(p); }
     });
     box.innerHTML = '<span class="wparent" style="align-self:center">이번 주 예시:</span>' + pairs.slice(0, 5).map(p => '<button type="button" class="chip" data-duel="' + esc(p[0] + '|' + p[1]) + '">' + esc(p[0]) + ' vs ' + esc(p[1]) + '</button>').join('');
+    // 첫 방문에도 1:1 맞대결이 실제 데이터로 바로 보이도록, 이번 주 첫 예시 쌍을 기본으로 그린다.
+    if (!state.duel.a && !state.duel.b && pairs.length) {
+      state.duel = { a: pairs[0][0], b: pairs[0][1], cat: null, example: true };
+      $('#duelA').value = pairs[0][0]; $('#duelB').value = pairs[0][1];
+    }
   }
 
   // ───────────────────────── 시작 ─────────────────────────
@@ -918,8 +1028,8 @@
       bq.value = '';
       if (addWatch(name)) { renderWatchlist(); refreshSnapshot(); }
     });
-    attachBrandSearch($('#duelA'), $('#duelAsugg'), name => { state.duel.a = name; state.duel.cat = null; renderDuel(); });
-    attachBrandSearch($('#duelB'), $('#duelBsugg'), name => { state.duel.b = name; state.duel.cat = null; renderDuel(); });
+    attachBrandSearch($('#duelA'), $('#duelAsugg'), name => { state.duel.a = name; state.duel.cat = null; state.duel.example = false; renderDuel(); });
+    attachBrandSearch($('#duelB'), $('#duelBsugg'), name => { state.duel.b = name; state.duel.cat = null; state.duel.example = false; renderDuel(); });
     wireDelegates();
     document.addEventListener('click', e => {
       if (e.target.closest('[data-dismissnotice]')) showWatchNotice('');
@@ -927,7 +1037,7 @@
     });
     window.addEventListener('hashchange', () => {
       const m = location.hash.match(/c=([^&]+)/);
-      if (m) { const k = decodeURIComponent(m[1]); if (state.catByKey[k]) renderCatCard(k); }
+      if (m && state.journal) { const k = decodeURIComponent(m[1]); renderCatCard(k); }
     });
     window.addEventListener('online', () => { if (!state.journal && !booting) boot(); });
     window.addEventListener('offline', () => toast('오프라인 상태예요. 연결되면 자동으로 다시 불러옵니다.'));
