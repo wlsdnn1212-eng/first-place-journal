@@ -1,4 +1,4 @@
-/* 1위의 자리 v5 — 에디토리얼 브리핑 (신문 지면 톤) */
+/* 1위의 자리 v6 — 에디토리얼 브리핑 (신문 지면 톤) */
 :root{
   --paper:#f7f3ea; --paper2:#efe8d9; --ink:#16130f; --muted:#6b6355; --line:#d8cebb;
   --accent:#b8372a; --accent-soft:#f6e3de; --ok:#2f6b4f; --ok-soft:#e2efe7; --warn:#8a5a12; --warn-soft:#f4e8d0;
@@ -31,7 +31,7 @@ button{font-family:inherit}
 .issuebar a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 
 /* ── 히어로 ── */
-.hero{padding:54px 0 10px;max-width:760px}
+.hero{padding:34px 0 6px;max-width:760px}
 .kicker{font-size:12px;letter-spacing:.16em;color:var(--accent);font-weight:700;margin:0}
 .hero h1{font-family:var(--serif);font-size:clamp(30px,5.6vw,54px);line-height:1.22;letter-spacing:-.035em;margin:12px 0 16px;font-weight:800}
 .hero h1 em{font-style:normal;color:var(--accent)}
@@ -66,6 +66,7 @@ button{font-family:inherit}
 
 /* ── 섹션 ── */
 .section{margin:64px 0 0;scroll-margin-top:14px}
+.section.radar-top{margin-top:28px}
 .sec-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
 .sec-no{font-family:var(--serif);font-size:13px;color:var(--accent);font-weight:700;letter-spacing:.06em}
 .sec-head h2{font-family:var(--serif);font-size:clamp(22px,3.4vw,30px);margin:0;letter-spacing:-.03em;font-weight:800}
@@ -91,9 +92,9 @@ button{font-family:inherit}
 .chip b{font-weight:700}
 
 /* ── 내 브랜드 레이더 ── */
-.notice{font-size:13.5px;margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:var(--warn-soft);color:#4a3410}
+.notice{font-size:13.5px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--warn-soft);color:#4a3410}
 .notice.err{border-color:var(--accent);background:var(--accent-soft);color:#5a1a12}
-.notice.info{border-color:var(--ink);background:var(--paper2);color:#2a241b}
+.notice.info{border-color:var(--line);background:var(--paper2);color:#2a241b}
 .notice .linkbtn{margin-left:6px}
 .srclabel{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px}
 .ext{font-size:.82em;color:var(--muted)}
@@ -105,8 +106,6 @@ a.wcat:hover{text-decoration-color:var(--ink)}
 .watchlist{margin-top:18px;display:grid;gap:8px}
 .wcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px 16px;position:relative}
 .wcard.preview{background:#fffaf0}
-.wcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ink);border-radius:6px 0 0 6px}
-.wcard.preview:before{background:var(--accent)}
 .whead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px}
 .whead h3{font-family:var(--serif);font-size:25px;margin:0;letter-spacing:-.03em;line-height:1.2}
 .wmeta{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
@@ -162,7 +161,7 @@ a.wcat:hover{text-decoration-color:var(--ink)}
 .duelcard .placeholder{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding:18px 0 0}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:24px 24px 18px}
 .dcard .dcat{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
-.d-note{font-size:13px;margin:0 0 10px;padding:9px 13px;background:var(--paper2);border-left:3px solid var(--ink);color:#2a241b}
+.d-note{font-size:13px;margin:0 0 10px;padding:9px 13px;background:var(--paper2);border:1px solid var(--line);border-radius:4px;color:#2a241b}
 .dside a,.challenger .who a,.o-name a{text-decoration:none;border-bottom:1px solid var(--line)}
 .dside a:hover,.challenger .who a:hover,.o-name a:hover{border-color:var(--ink)}
 .dcard h3{font-family:var(--serif);font-size:clamp(22px,3.6vw,32px);margin:4px 0 2px;letter-spacing:-.03em;line-height:1.25}
@@ -256,7 +255,7 @@ a.wcat:hover{text-decoration-color:var(--ink)}
 .scenes{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
 .who-for{font-size:14.5px;line-height:1.7;color:#3d372e;margin:12px 0 0;padding:12px 14px;background:var(--paper2);border-radius:4px}
 .who-for b{color:var(--ink)}
-.scenes li{font-size:15px;line-height:1.65;padding-left:16px;border-left:2px solid var(--accent)}
+.scenes li{font-size:15px;line-height:1.65;padding-left:14px;border-left:2px solid var(--line)}
 .scenes b{font-weight:750}
 .note{font-size:13.5px;color:var(--muted);margin-top:14px;padding:0;list-style:none;display:grid;gap:7px}
 .note li{padding-left:14px;position:relative}

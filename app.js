@@ -1,4 +1,4 @@
-/* 1위의 자리 v5 — 내 브랜드 레이더 · 1:1 맞대결 · 이번 주 자리 교체 통신
+/* 1위의 자리 v6 — 내 브랜드 레이더 · 1:1 맞대결 · 이번 주 자리 교체 통신
  * 정적 데이터만 읽는다: data/journal.json, data/brands.json, data/dispatch.json, data/meta.json
  * 개인정보(핀 목록·지난 방문 스냅샷)는 이 브라우저의 localStorage에만 저장한다.
  * 숫자를 보여 주는 곳마다 그 숫자가 나온 GenRank.com 카테고리(/ko-kr/c/{key})·브랜드(/ko-kr/e/{slug}) 페이지로 링크한다.
@@ -52,11 +52,19 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600);
   }
 
-  // ── 데이터 불러오기 (response.ok 검사 · 네트워크/파싱 오류 구분) ──
+  // ── 데이터 불러오기 (response.ok 검사 · 8초 느린 응답 타임아웃 · 네트워크/파싱 오류 구분) ──
+  const SLOW_MS = 8000;
   async function fetchJSON(url, label) {
     let res;
-    try { res = await fetch(url, { cache: 'no-store' }); }
-    catch (err) { throw new AppError(navigator.onLine === false ? 'offline' : 'network', label, 0); }
+    const ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    const tid = ctl ? setTimeout(() => ctl.abort(), SLOW_MS) : null;
+    try { res = await fetch(url, ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' }); }
+    catch (err) {
+      if (tid) clearTimeout(tid);
+      if (err && err.name === 'AbortError') throw new AppError('slow', label, 0);
+      throw new AppError(navigator.onLine === false ? 'offline' : 'network', label, 0);
+    }
+    if (tid) clearTimeout(tid);
     if (!res || !res.ok) throw new AppError('http', label + ' (HTTP ' + (res ? res.status : '?') + ')', res ? res.status : 0);
     try { return await res.json(); }
     catch (err) { throw new AppError('parse', label, res.status); }
@@ -76,6 +84,14 @@
       return errPanel('데이터를 불러오지 못했어요',
         '서버가 응답하지 않았어요 (' + esc(err.detail) + '). 잠시 뒤 <b>다시 시도</b>를 눌러 주세요. 계속 안 되면 GitHub 저장소의 Actions 실행 기록에서 빌드 상태를 확인할 수 있습니다.',
         '<button class="btn small" type="button" data-retry="1">다시 시도</button> <a class="btn ghost small" href="https://github.com/wlsdnn1212-eng/first-place-journal/actions" target="_blank" rel="noopener">빌드 상태 보기</a>');
+    }
+    if (err.kind === 'slow') {
+      return errPanel('응답이 느려요',
+        '데이터 요청이 ' + (SLOW_MS / 1000) + '초 안에 오지 않아 기다리기를 멈췄어요 (' + esc(err.detail) + '). 연결이 느리거나 서버가 바쁜 상태입니다. 화면의 다른 부분은 그대로 쓸 수 있고, 아래 <b>다시 시도</b>로 다시 요청할 수 있습니다.');
+    }
+    if (err.kind === 'network') {
+      return errPanel('데이터에 연결하지 못했어요',
+        '인터넷은 켜져 있지만 데이터 파일(' + esc(err.detail) + ')을 받지 못했어요. 잠시 뒤 <b>다시 시도</b>를 눌러 주세요.');
     }
     if (err.kind === 'parse') {
       return errPanel('데이터가 깨져 있어요',
@@ -941,6 +957,16 @@
 
       // URL 공유 파라미터 (?watch=스타벅스,모모스커피  /  ?watch=..&duel=1  /  ?duel=스타벅스|모모스커피)
       applyURLParams();
+
+      // 데이터 일부만 실패(느린 응답 포함)한 경우에도 나머지 화면은 그대로 쓰고, 안내를 띄운다
+      const failedKeys = Object.keys(state.loadErrors || {});
+      if (failedKeys.length) {
+        const slowKs = failedKeys.filter(k => state.loadErrors[k] && state.loadErrors[k].kind === 'slow');
+        const msg = slowKs.length
+          ? '응답이 느려 ' + slowKs.join('·') + '를 ' + (SLOW_MS / 1000) + '초 안에 받지 못했어요. 받은 데이터로 화면을 그렸고, 다시 시도하면 다시 요청합니다. '
+          : '일부 데이터(' + failedKeys.join('·') + ')를 불러오지 못했어요. 나머지 화면은 그대로 동작합니다. ';
+        showWatchNotice(msg + '<button class="linkbtn" type="button" data-retry="1">다시 시도</button>', true);
+      }
 
       // 해시 #c=key
       const m = location.hash.match(/c=([^&]+)/);

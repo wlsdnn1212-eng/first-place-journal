@@ -114,12 +114,18 @@ def main():
     print('== 6. 색인 페이지 메타 ==')
     idx = read('index.html')
     for needle, label in [('rel="canonical"', 'canonical'), ('og:image', 'og:image'), ('application/rss+xml', 'RSS 대체 링크'),
-                          ('application/ld+json', '구조화 데이터'), ('app.js?v=7', 'app.js 로드'), ('style.css?v=7', 'style.css 로드'),
-                          ('id="radarnote"', '첫 화면 대표 결과 안내'), ('누구를 위한 서비스인가', '사용자 정의')]:
+                          ('application/ld+json', '구조화 데이터'), ('app.js?v=8', 'app.js 로드'), ('style.css?v=8', 'style.css 로드'),
+                          ('id="radarnote"', '첫 화면 대표 결과 안내'), ('누구를 위한 서비스인가', '사용자 정의'),
+                          ('class="wcard preview"', '첫 HTML에 정적 생성된 대표 레이더 결과'),
+                          ('genrank.com/ko-kr/e/', '첫 HTML에 GenRank 브랜드 페이지 링크'),
+                          ('genrank.com/ko-kr/c/', '첫 HTML에 GenRank 카테고리 링크'),
+                          ('class="wsteps"', '첫 HTML에 결과→할 일 단계'), ('<ol class="stories"', '스토리 목록')]:
         check(needle in idx, 'index.html ' + label)
+    check('class="dcard"' in idx, 'index.html 첫 HTML에 예시 맞대결 카드')
     js = read('app.js')
     for needle, label in [('response.ok', 'app.js response.ok 검사'), ('try', 'app.js try/catch'), ('catch', 'app.js catch'),
                           ('다시 시도', 'app.js 재시도 버튼'), ('localStorage', 'app.js 지난 방문 스냅샷'),
+                          ('AbortController', 'app.js 느린 응답 타임아웃(AbortController)'), ("'slow'", 'app.js 느린 응답 안내 상태'),
                           ('genrankCatUrl', 'app.js GenRank 카테고리 원문 링크 함수'), ('/ko-kr/e/', 'app.js GenRank 브랜드 페이지 링크'),
                           ('nextStepsHTML', 'app.js 결과→할 일 단계'), ('previewBrands', 'app.js 핀 전 대표 결과 렌더'),
                           ('data-sharebrand', 'app.js 레이더 공유 링크')]:
